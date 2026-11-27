@@ -1,0 +1,37 @@
+name: Sync Notion Ecosystem Data
+
+on:
+  schedule:
+    # Every 4 days at 06:00 UTC (11:30 IST)
+    - cron: "0 6 */4 * *"
+  workflow_dispatch: # allow manual trigger
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ecosystem-portfolio
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Fetch Notion data and generate projects file
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+        run: node ../scripts/sync-notion.mjs
+
+      - name: Commit if data changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add ../ecosystem-portfolio/data/projects.ts
+          git diff --staged --quiet || git commit -m "chore: sync ecosystem data from Notion [skip ci]"
+          git push
